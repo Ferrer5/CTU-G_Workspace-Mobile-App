@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-20 — v0.2.3 demo release
+
+- **VERIFIED:** Since v0.2.0, added in-app code-based password recovery
+  (`9ef33d1`), staged Student sign-up verification with HTTP 202 status/resend
+  handling (`cadb37f`, `1f08dd4`), the School Information note and updated
+  sign-up label (`7eb70d9`, `e3b9163`), keyboard-fixed auth background and
+  header (`dfedea0`), and debug-only startup error logging (`490a4c2`).
+- **VERIFIED:** DEBUG arm64-v8a split APK for trusted networks and test accounts
+  only. It requires a backend supporting code-based password recovery and
+  Student registration verification.
+- **UNVERIFIED:** A delivered email code and completed recovery or sign-up flow
+  against the real backend.
+- **UNVERIFIED:** SHA-256: `[pending build]`; owner-test result:
+  `[pending owner test]`.
+
 ## 2026-11-20 — UI fixes and local testing
 
 - **VERIFIED:** `dfedea0` keeps the auth background fixed when the keyboard
