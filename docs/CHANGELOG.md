@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-06 — RD-0 mobile resource delivery (documentation only)
+
+- **VERIFIED:** No application code, dependency, Android manifest, endpoint, migration or server file was
+  changed. `pubspec.yaml` still reads `0.2.3+4`; `lib/` and `test/` are untouched. `flutter analyze` and
+  `flutter test` were not run because RD-0 prohibited those commands.
+- **VERIFIED:** Server repository left on branch `main` at `4956bf5c64e374a9c04b3af0daadbd97e8a5f850` with
+  its single pre-existing `Start-CTUG-LAN.ps1` modification.
+- **VERIFIED (read-only inspection):** the six apps without routes (`announcements`, `clearance`,
+  `group_rating`, `notifications`, `reports`, `support`) have no `urls.py` and are not mounted in
+  `backend/config/urls.py`; the mount test — not `views.py` size — is the implementation test.
+- **REPORTED:** role context is implemented and gated server-side but the client never parses
+  `role_context` and never calls `auth/role-context/`; `/home` remains the only authenticated screen.
+- **PROPOSED, NOT IMPLEMENTED:** hybrid versioned resource packages, an allowlisted component catalogue, the
+  storage/verification model, five (recommended: four) resource endpoints, and the threat model. All status
+  labels are PROPOSED; the SRS does not authorize Flutter deployment.
+- **UNVERIFIED:** whether role context is enabled in the owner's runtime (D2); the current permission/service
+  catalogue counts beyond the 99/112 test assertions; the "10 services" claim; the AI Development Skill file.
+- Added `docs/architecture/MOBILE_RESOURCE_ARCHITECTURE_SPECIFICATION.md`,
+  `docs/architecture/MOBILE_COMPONENT_CATALOGUE.md`,
+  `docs/architecture/MOBILE_RESOURCE_STORAGE_SPECIFICATION.md`,
+  `docs/testing/RD-0-MOBILE-RESOURCE-AUDIT.md`, and three proposals under
+  `docs/reference/server-proposals/`.
+
 ## 2026-11-20 — v0.2.3 demo release
 
 - **VERIFIED:** Since v0.2.0, added in-app code-based password recovery

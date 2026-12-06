@@ -131,3 +131,44 @@ session/CSRF checks enabled for every option.
   CSRF Origin/Referer behavior, and email delivery need deployment/security
   verification. Project owner, instructor/reviewer, backend maintainer, and
   hosting/security and mail-service owners must approve their respective changes.
+
+## RD-0 resource delivery — PROPOSED, NOT APPLIED — 2026-12-06
+
+**No backend change was made in RD-0.** The server repository was read only and remains on branch `main`
+at `4956bf5c64e374a9c04b3af0daadbd97e8a5f850` with its pre-existing `Start-CTUG-LAN.ps1` modification. No
+endpoint, setting, permission, model, migration or database row was added, and no server process was started.
+
+### Proposed endpoints (none exists today)
+
+| Method | Path | Purpose | Status |
+|---|---|---|---|
+| GET | `/api/v1/resources/bootstrap/` | session state + eligible package list | **PROPOSED — NOT IMPLEMENTED** |
+| GET | `/api/v1/resources/packages/` | eligible packages with ETag | **PROPOSED — NOT IMPLEMENTED** |
+| GET | `/api/v1/resources/packages/{key}/manifest/` | manifest + per-file hashes + signature | **PROPOSED — NOT IMPLEMENTED** |
+| GET | `/api/v1/resources/packages/{key}/archive/` | signed package bytes (resumable) | **PROPOSED — NOT IMPLEMENTED** |
+| POST | `/api/v1/resources/authorization/check/` | re-check packages after revocation | **PROPOSED — NOT IMPLEMENTED** |
+
+Recommendation carried forward: consolidate the first two into one endpoint, leaving four.
+
+### Proposed gate and permissions
+
+| Item | Proposal | Status |
+|---|---|---|
+| `WORKSPACE_RESOURCE_DELIVERY_ENABLED` | default `0`; off returns `503 resources_unavailable` | PROPOSED |
+| `workspace.resources.read` | list/manifest/archive | PROPOSED — not in catalogue v2.7 |
+| `workspace.resources.authorization.check` | re-check endpoint | PROPOSED — not in catalogue v2.7 |
+| `workspace.resources.publish` | server-side publishing only, never exposed to mobile | PROPOSED — not in catalogue v2.7 |
+
+### Risk, rollback, regression tests
+
+| Proposal | Risk | Rollback | Regression tests needed |
+|---|---|---|---|
+| Resource endpoints + gate | New unauthenticated surface if the gate is mis-set; package enumeration; bandwidth abuse | Remove the `include()` from `config/urls.py` and set the gate back to `0` | Gate off ⇒ 503; anonymous ⇒ 401; wrong role ⇒ 404; revoked package ⇒ `410`; CSRF on POST; throttle observed; audit row written |
+| Permission codes | Catalogue drift; grants that refuse at runtime | Leave codes unprovisioned (fail closed) | Adding `workspace.resources.*` **changes the catalogue counts**: `Permission` would exceed the 99 asserted in `test_bootstrap_workspace.py:41,70,226`, and active `RolePermission` bindings would exceed 112 unless grants are added, so those assertions must be updated in the same commit |
+| Binary archive response | Non-JSON body breaks the existing mobile client assumptions | Remove the endpoint | `Content-Length`, `Range`, ETag/304, checksum header, 16 MB cap |
+
+### Explicit non-proposals
+
+No change to `settings.py`, `config/urls.py`, `dev_features.py`, any existing permission, any migration, the
+catalogue, `.env`, or the Django session model. No deploy, no push, no `git` write of any kind.
+
