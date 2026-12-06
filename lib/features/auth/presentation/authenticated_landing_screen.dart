@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/auth_state.dart';
 import '../auth_providers.dart';
+import '../data/auth_failure.dart';
+import '../domain/role_context.dart';
 import 'auth_feedback.dart';
 import 'auth_screen_background.dart';
 import 'auth_screen_header.dart';
@@ -20,6 +22,8 @@ class AuthenticatedLandingScreen extends ConsumerStatefulWidget {
 class _AuthenticatedLandingScreenState
     extends ConsumerState<AuthenticatedLandingScreen> {
   bool _isLoggingOut = false;
+  bool _isSwitchingRole = false;
+  String? _roleSwitchMessage;
 
   Future<void> _logout() async {
     if (_isLoggingOut) {
@@ -35,10 +39,48 @@ class _AuthenticatedLandingScreenState
     }
   }
 
+  Future<void> _switchRole(int roleId) async {
+    if (_isSwitchingRole) {
+      return;
+    }
+    setState(() {
+      _isSwitchingRole = true;
+      _roleSwitchMessage = null;
+    });
+    try {
+      await ref.read(authControllerProvider.notifier).switchRole(roleId);
+    } on AuthFailure catch (failure) {
+      if (mounted) {
+        setState(() => _roleSwitchMessage = _roleSwitchMessageFor(failure));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSwitchingRole = false);
+      }
+    }
+  }
+
+  static String _roleSwitchMessageFor(AuthFailure failure) {
+    if (failure is BackendAuthFailure) {
+      return switch (failure.code) {
+        'role_context_unavailable' => 'Role switching is not available yet.',
+        'permission_denied' => 'That role is not available.',
+        _ => 'We couldn’t change your role. Please try again.',
+      };
+    }
+    if (failure is NetworkUnavailableFailure ||
+        failure is RequestTimeoutFailure) {
+      return 'The server could not be reached. Your role did not change.';
+    }
+    return 'We couldn’t change your role. Please try again.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final account = authState.account;
+    final roleContext = account?.roleContext;
+    final activeRole = roleContext?.activeRole;
     final logoutFailure =
         authState.status == AuthStatus.error && account != null;
 
@@ -102,6 +144,40 @@ class _AuthenticatedLandingScreenState
                             ),
                           ),
                         ),
+                      if (activeRole != null) ...[
+                        const SizedBox(height: 22),
+                        const Text(
+                          'Active role',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          activeRole.roleName,
+                          key: const Key('activeRoleLabel'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                      if (roleContext != null && roleContext.canSwitch) ...[
+                        const SizedBox(height: 20),
+                        _RoleSelector(
+                          choices: roleContext.choices,
+                          activeRoleId: roleContext.activeRoleId,
+                          enabled: !_isSwitchingRole,
+                          onChanged: (roleId) => unawaited(_switchRole(roleId)),
+                        ),
+                      ],
+                      if (_roleSwitchMessage != null) ...[
+                        const SizedBox(height: 12),
+                        AuthFeedback(message: _roleSwitchMessage!),
+                      ],
                       if (logoutFailure) ...[
                         const SizedBox(height: 16),
                         const AuthFeedback(
@@ -149,6 +225,67 @@ class _AuthenticatedLandingScreenState
                     ],
                   ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleSelector extends StatelessWidget {
+  const _RoleSelector({
+    required this.choices,
+    required this.activeRoleId,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final List<RoleChoice> choices;
+  final int? activeRoleId;
+  final bool enabled;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasActiveRole = choices.any(
+      (choice) => choice.roleId == activeRoleId,
+    );
+    return Semantics(
+      label: 'Active role selector',
+      child: Container(
+        key: const Key('roleSelector'),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: const Color.fromRGBO(0, 0, 0, 0.48),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: DropdownButton<int>(
+          value: hasActiveRole ? activeRoleId : null,
+          isExpanded: true,
+          hint: const Text(
+            'Select a role',
+            style: TextStyle(color: Colors.white70, fontSize: 16),
+          ),
+          dropdownColor: const Color(0xFF197747),
+          iconEnabledColor: Colors.white,
+          underline: const SizedBox.shrink(),
+          onChanged: enabled
+              ? (value) {
+                  if (value != null) {
+                    onChanged(value);
+                  }
+                }
+              : null,
+          items: [
+            for (final choice in choices)
+              DropdownMenuItem<int>(
+                value: choice.roleId,
+                child: Text(
+                  choice.roleName,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ),
+          ],
         ),
       ),
     );

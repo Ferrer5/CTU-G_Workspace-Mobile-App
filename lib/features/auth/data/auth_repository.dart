@@ -64,5 +64,8 @@ class AuthRepository {
     return account;
   }
 
+  Future<AuthenticatedAccount> switchRole({required int roleId}) =>
+      _apiClient.switchRole(roleId: roleId);
+
   Future<void> logout() => _apiClient.logout();
 }

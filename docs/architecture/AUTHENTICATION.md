@@ -7,7 +7,7 @@ The Flutter app uses Dio in `lib/features/auth/data/`, a repository/controller i
 `lib/app/router.dart`. Startup validates the server session; the minimal landing
 screen displays the server-returned School ID and roles and offers logout.
 
-The client uses these twelve `/api/v1/` endpoints:
+The client uses these thirteen `/api/v1/` endpoints:
 
 | Method | Path | Request | Success |
 |---|---|---|---|
@@ -22,6 +22,7 @@ The client uses these twelve `/api/v1/` endpoints:
 | POST | `auth/forgot-password/verify/` | `{email, code}` | 200 (`verified`); sets a single-use HttpOnly ticket cookie |
 | POST | `auth/reset-password/` | `{email, password, password_confirmation}`; ticket cookie | 200 |
 | GET | `auth/session/` | No body | 200 (`authenticated` true or false) |
+| POST | `auth/role-context/` | `{role_id}` — one positive integer, no other key | 200 (full session payload with the new `active_role_id`) |
 | POST | `auth/logout/` | `{}` | 200 (`authenticated` false) |
 
 Staged sign-up continues through an HttpOnly cookie scoped to
@@ -55,6 +56,38 @@ including ineligibility or delivery failure; the app cannot distinguish them
 because the response is neutral by design. **REPORTED:** The owner set proof for
 a test account through the Django shell on a local database for local testing
 only; do not use this approach on shared servers.
+
+## Active role context
+
+When the server enables Active Role Context, `/auth/login/` and `/auth/session/`
+add an optional `role_context` object. The app parses it, shows the active role,
+and — only when the server offers more than one choice — lets the user switch
+through `POST auth/role-context/`.
+
+| Server mode | Payload |
+|---|---|
+| Role context OFF | `{authenticated, account: {school_id, roles: [names]}, permissions: [codes]}`; no `role_context` key |
+| Role context ON | the same, plus `role_context: {enabled, active_role_id, choices: [{role_id, role_name}]}`. Here `account.roles` equals the choices' names and `permissions` cover the active role only. `active_role_id` may be null, and then `permissions` is empty |
+
+Rules the code enforces:
+
+- An absent or malformed `role_context` becomes `null` and never breaks sign-in;
+  only debug builds log the reason.
+- The app never picks a role itself, and shows the selector only when
+  `enabled` is true and there is more than one choice.
+- No optimistic update: the screen changes only after the switch returns HTTP
+  200 with the new payload. Other errors keep the previous role and show a short
+  message. A 401 means the session expired, so the app returns to the
+  unauthenticated state and the router sends the user to sign-in.
+- `permissions` and role names stay UI hints. A switch selects a session role;
+  it is not a permission grant, and the server re-checks every request.
+
+Manual check plan (owner, real local server): sign in with a single-role account
+(no selector, behaviour unchanged); sign in with two or more eligible roles (a
+selector appears only if role context is on); switch role and confirm the screen
+updates only after the server answers; run a server with role context off and
+confirm there is no selector and nothing else changes. Seeing no selector with a
+multi-role account means role context is OFF on that server.
 
 ## Startup resilience
 
@@ -120,3 +153,5 @@ passed all 97 tests.
 - Release builds block plain HTTP; debug builds allow cleartext to any host for
   the Server settings feature only.
 - Accounts and persisted cookies are isolated per API server.
+- Role switching needs the server's Active Role Context. With that gate off, or
+  with a single eligible role, the app shows no selector and behaves as before.

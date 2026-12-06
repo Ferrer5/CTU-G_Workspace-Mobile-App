@@ -105,4 +105,31 @@ class AuthController extends Notifier<AuthState> {
       }
     }
   }
+
+  /// Switches the server-side active role.
+  ///
+  /// The UI changes only after the server answers; there is no optimistic
+  /// update. A 401 means the session expired, so the app returns to the
+  /// unauthenticated state and the router sends the user back to sign-in.
+  /// Every other failure is rethrown for the screen to show as a message.
+  Future<void> switchRole(int roleId) async {
+    final generation = _authGeneration;
+    try {
+      final account = await ref
+          .read(authRepositoryProvider)
+          .switchRole(roleId: roleId);
+      if (generation == _authGeneration) {
+        state = AuthState.authenticated(account);
+      }
+    } on AuthFailure catch (failure) {
+      if (generation == _authGeneration && _isSessionExpired(failure)) {
+        state = const AuthState.unauthenticated();
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  static bool _isSessionExpired(AuthFailure failure) =>
+      failure is BackendAuthFailure && failure.statusCode == 401;
 }

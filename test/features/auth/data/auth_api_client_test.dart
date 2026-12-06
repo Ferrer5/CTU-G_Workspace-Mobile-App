@@ -386,21 +386,19 @@ void main() {
     },
   );
 
-  test('registration status accepts only 202 with an expected status', () async {
-    final responses = <(int, String)>[
-      (200, 'verification_required'),
-      (202, 'completed'),
-      (202, 'verification_required'),
-    ];
-    final adapter = ScriptedHttpAdapter((request) async {
-      expect(request.options.method, 'GET');
-      expect(
-        request.options.uri.path,
-        endsWith('/register/verification/'),
-      );
-      final response = responses.removeAt(0);
-      return jsonResponse(
-        {
+  test(
+    'registration status accepts only 202 with an expected status',
+    () async {
+      final responses = <(int, String)>[
+        (200, 'verification_required'),
+        (202, 'completed'),
+        (202, 'verification_required'),
+      ];
+      final adapter = ScriptedHttpAdapter((request) async {
+        expect(request.options.method, 'GET');
+        expect(request.options.uri.path, endsWith('/register/verification/'));
+        final response = responses.removeAt(0);
+        return jsonResponse({
           'status': response.$2,
           'delivery_sent': true,
           'expires_in': 1800,
@@ -408,32 +406,34 @@ void main() {
           'resends_remaining': 3,
           'attempts_remaining': 5,
           'code_valid_seconds': 600,
-        },
-        statusCode: response.$1,
+        }, statusCode: response.$1);
+      });
+      final transport = createMockTransport(adapter);
+      final client = AuthApiClient(
+        dio: transport.dio,
+        cookieJar: transport.jar,
       );
-    });
-    final transport = createMockTransport(adapter);
-    final client = AuthApiClient(dio: transport.dio, cookieJar: transport.jar);
 
-    await expectLater(
-      client.registrationStatus(),
-      throwsA(isA<InvalidApiResponseFailure>()),
-    );
-    await expectLater(
-      client.registrationStatus(),
-      throwsA(isA<InvalidApiResponseFailure>()),
-    );
-    final result = await client.registrationStatus();
+      await expectLater(
+        client.registrationStatus(),
+        throwsA(isA<InvalidApiResponseFailure>()),
+      );
+      await expectLater(
+        client.registrationStatus(),
+        throwsA(isA<InvalidApiResponseFailure>()),
+      );
+      final result = await client.registrationStatus();
 
-    expect(result.status, 'verification_required');
-    expect(result.deliverySent, isTrue);
-    expect(result.expiresIn, 1800);
-    expect(result.retryAfter, 60);
-    expect(result.resendsRemaining, 3);
-    expect(result.attemptsRemaining, 5);
-    expect(result.codeValidSeconds, 600);
-    client.close();
-  });
+      expect(result.status, 'verification_required');
+      expect(result.deliverySent, isTrue);
+      expect(result.expiresIn, 1800);
+      expect(result.retryAfter, 60);
+      expect(result.resendsRemaining, 3);
+      expect(result.attemptsRemaining, 5);
+      expect(result.codeValidSeconds, 600);
+      client.close();
+    },
+  );
 
   test('registration verify accepts 200 with completed status', () async {
     final adapter = ScriptedHttpAdapter((request) async {
@@ -458,21 +458,22 @@ void main() {
     client.close();
   });
 
-  test('registration resend accepts 202 with verification_required status', () async {
-    final adapter = ScriptedHttpAdapter((request) async {
-      if (request.options.uri.path.endsWith('/csrf/')) {
-        return jsonResponse(
-          {'csrfToken': 'masked'},
-          headers: {
-            'set-cookie': ['csrftoken=csrf-value; Path=/'],
-          },
-        );
-      }
-      expect(request.options.uri.path, endsWith('/register/resend/'));
-      expect(request.options.method, 'POST');
-      expect(jsonDecode(request.body!), isEmpty);
-      return jsonResponse(
-        {
+  test(
+    'registration resend accepts 202 with verification_required status',
+    () async {
+      final adapter = ScriptedHttpAdapter((request) async {
+        if (request.options.uri.path.endsWith('/csrf/')) {
+          return jsonResponse(
+            {'csrfToken': 'masked'},
+            headers: {
+              'set-cookie': ['csrftoken=csrf-value; Path=/'],
+            },
+          );
+        }
+        expect(request.options.uri.path, endsWith('/register/resend/'));
+        expect(request.options.method, 'POST');
+        expect(jsonDecode(request.body!), isEmpty);
+        return jsonResponse({
           'status': 'verification_required',
           'delivery_sent': true,
           'expires_in': 1800,
@@ -480,21 +481,23 @@ void main() {
           'resends_remaining': 2,
           'attempts_remaining': 5,
           'code_valid_seconds': 600,
-        },
-        statusCode: 202,
+        }, statusCode: 202);
+      });
+      final transport = createMockTransport(adapter);
+      final client = AuthApiClient(
+        dio: transport.dio,
+        cookieJar: transport.jar,
       );
-    });
-    final transport = createMockTransport(adapter);
-    final client = AuthApiClient(dio: transport.dio, cookieJar: transport.jar);
 
-    final result = await client.resendRegistrationCode();
+      final result = await client.resendRegistrationCode();
 
-    expect(result.status, 'verification_required');
-    expect(result.deliverySent, isTrue);
-    expect(result.retryAfter, 60);
-    expect(result.resendsRemaining, 2);
-    client.close();
-  });
+      expect(result.status, 'verification_required');
+      expect(result.deliverySent, isTrue);
+      expect(result.retryAfter, 60);
+      expect(result.resendsRemaining, 2);
+      client.close();
+    },
+  );
 
   test('registration OTP actions use their exact bodies and report structured errors', () async {
     final adapter = ScriptedHttpAdapter((request) async {
@@ -547,11 +550,9 @@ void main() {
     await expectLater(
       client.resendRegistrationCode(),
       throwsA(
-        isA<BackendAuthFailure>().having(
-          (failure) => failure.retryAfterSeconds,
-          'retryAfter',
-          37,
-        ).having((failure) => failure.code, 'code', 'resend_cooldown'),
+        isA<BackendAuthFailure>()
+            .having((failure) => failure.retryAfterSeconds, 'retryAfter', 37)
+            .having((failure) => failure.code, 'code', 'resend_cooldown'),
       ),
     );
     await client.cancelRegistration();
@@ -1084,4 +1085,208 @@ void main() {
     expect(client.dio.options.receiveTimeout, const Duration(seconds: 15));
     client.close();
   });
+
+  test(
+    'role-context switch posts only the role id and parses the session payload',
+    () async {
+      final adapter = ScriptedHttpAdapter((request) async {
+        final path = request.options.uri.path;
+        if (path.endsWith('/csrf/')) {
+          return jsonResponse(
+            {'csrfToken': 'masked'},
+            headers: {
+              'set-cookie': ['csrftoken=role-csrf; Path=/'],
+            },
+          );
+        }
+        expect(path, endsWith('/auth/role-context/'));
+        expect(request.options.method, 'POST');
+        expect(request.options.headers['X-CSRFToken'], 'role-csrf');
+        expect(request.options.headers['Origin'], 'https://auth.example.test');
+        expect(jsonDecode(request.body!), {'role_id': 4});
+        return jsonResponse({
+          'authenticated': true,
+          'account': {
+            'school_id': '1234567',
+            'roles': ['Instructor', 'Student'],
+          },
+          'permissions': ['instructor.permission'],
+          'role_context': {
+            'enabled': true,
+            'active_role_id': 4,
+            'choices': [
+              {'role_id': 4, 'role_name': 'Instructor'},
+              {'role_id': 7, 'role_name': 'Student'},
+            ],
+          },
+        });
+      });
+      final transport = createMockTransport(adapter);
+      final client = AuthApiClient(
+        dio: transport.dio,
+        cookieJar: transport.jar,
+      );
+
+      final account = await client.switchRole(roleId: 4);
+
+      expect(account.schoolId, '1234567');
+      expect(account.permissions, ['instructor.permission']);
+      expect(account.roleContext?.activeRoleId, 4);
+      expect(account.roleContext?.activeRole?.roleName, 'Instructor');
+      expect(adapter.requests.map((request) => request.options.uri.path), [
+        '/api/v1/auth/csrf/',
+        '/api/v1/auth/role-context/',
+      ]);
+      client.close();
+    },
+  );
+
+  for (final (status, code) in [
+    (400, 'invalid_request'),
+    (401, 'authentication_required'),
+    (403, 'permission_denied'),
+    (429, 'too_many_attempts'),
+    (503, 'role_context_unavailable'),
+  ]) {
+    test(
+      'role-context switch maps HTTP $status to a backend failure',
+      () async {
+        final adapter = ScriptedHttpAdapter((request) async {
+          if (request.options.uri.path.endsWith('/csrf/')) {
+            return jsonResponse(
+              {'csrfToken': 'masked'},
+              headers: {
+                'set-cookie': ['csrftoken=role-csrf; Path=/'],
+              },
+            );
+          }
+          return jsonResponse({
+            'error': {'code': code, 'message': 'Safe backend message'},
+          }, statusCode: status);
+        });
+        final transport = createMockTransport(adapter);
+        final client = AuthApiClient(
+          dio: transport.dio,
+          cookieJar: transport.jar,
+        );
+
+        await expectLater(
+          client.switchRole(roleId: 4),
+          throwsA(
+            isA<BackendAuthFailure>()
+                .having((failure) => failure.statusCode, 'status', status)
+                .having((failure) => failure.code, 'code', code),
+          ),
+        );
+        client.close();
+      },
+    );
+  }
+  test('a refused role does not discard the CSRF bootstrap', () async {
+    var csrfCalls = 0;
+    final adapter = ScriptedHttpAdapter((request) async {
+      if (request.options.uri.path.endsWith('/csrf/')) {
+        csrfCalls++;
+        return jsonResponse(
+          {'csrfToken': 'masked'},
+          headers: {
+            'set-cookie': ['csrftoken=role-csrf; Path=/'],
+          },
+        );
+      }
+      expect(request.options.headers['X-CSRFToken'], 'role-csrf');
+      if (request.body != null && request.body!.contains('"role_id":4')) {
+        return jsonResponse({
+          'error': {
+            'code': 'permission_denied',
+            'message': 'That role is not available.',
+          },
+        }, statusCode: 403);
+      }
+      return jsonResponse({
+        'authenticated': true,
+        'account': {
+          'school_id': '1234567',
+          'roles': ['Student'],
+        },
+        'permissions': [],
+        'role_context': {
+          'enabled': true,
+          'active_role_id': 7,
+          'choices': [
+            {'role_id': 7, 'role_name': 'Student'},
+          ],
+        },
+      });
+    });
+    final transport = createMockTransport(adapter);
+    final client = AuthApiClient(dio: transport.dio, cookieJar: transport.jar);
+
+    await expectLater(
+      client.switchRole(roleId: 4),
+      throwsA(isA<BackendAuthFailure>()),
+    );
+    final account = await client.switchRole(roleId: 7);
+
+    expect(account.roleContext?.activeRoleId, 7);
+    expect(csrfCalls, 1);
+    client.close();
+  });
+
+  test(
+    'role-context switch maps network errors and rejects a bad success body',
+    () async {
+      final networkAdapter = ScriptedHttpAdapter((request) async {
+        if (request.options.uri.path.endsWith('/csrf/')) {
+          return jsonResponse(
+            {'csrfToken': 'masked'},
+            headers: {
+              'set-cookie': ['csrftoken=role-csrf; Path=/'],
+            },
+          );
+        }
+        throw DioException(
+          requestOptions: request.options,
+          type: DioExceptionType.connectionError,
+        );
+      });
+      final networkTransport = createMockTransport(networkAdapter);
+      final networkClient = AuthApiClient(
+        dio: networkTransport.dio,
+        cookieJar: networkTransport.jar,
+      );
+
+      await expectLater(
+        networkClient.switchRole(roleId: 4),
+        throwsA(isA<NetworkUnavailableFailure>()),
+      );
+      networkClient.close();
+
+      final invalidAdapter = ScriptedHttpAdapter((request) async {
+        if (request.options.uri.path.endsWith('/csrf/')) {
+          return jsonResponse(
+            {'csrfToken': 'masked'},
+            headers: {
+              'set-cookie': ['csrftoken=role-csrf; Path=/'],
+            },
+          );
+        }
+        return jsonResponse({
+          'authenticated': true,
+          'account': <String, Object?>{},
+        });
+      });
+      final invalidTransport = createMockTransport(invalidAdapter);
+      final invalidClient = AuthApiClient(
+        dio: invalidTransport.dio,
+        cookieJar: invalidTransport.jar,
+      );
+
+      await expectLater(
+        invalidClient.switchRole(roleId: 4),
+        throwsA(isA<InvalidApiResponseFailure>()),
+      );
+      invalidClient.close();
+    },
+  );
 }

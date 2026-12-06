@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-06 — RD-1 active role context (role-context plumbing)
+
+- **VERIFIED (baseline):** the owner ran `flutter test` on the clean tree `f9dd9f6`
+  before this change: **116 passed, 0 failed** (`01:21 +116: All tests passed!`),
+  with `pubspec.lock` unchanged.
+- **VERIFIED (owner ran):** `flutter analyze`: No issues found; `flutter test`:
+  152 passed, 0 failed (116 baseline + 36 new). Manual test against the real
+  server: **UNVERIFIED (pending)**.
+- **Scope:** owner-approved extension (RD-0 prerequisites P2 and P3). The SRS does
+  not authorize Flutter deployment, so **teacher approval is still pending**.
+- Added `RoleContext`/`RoleChoice` parsing for the server's optional
+  `role_context` object. Absent or malformed becomes `null` and never breaks
+  sign-in; only debug builds log the reason.
+- The signed-in screen shows the active role. A selector appears only when the
+  server enables role context and offers more than one choice, and it is disabled
+  while a request is in flight.
+- Role switching posts `{role_id}` to `auth/role-context/` and changes the UI only
+  after the server's 200. A 503/403 keeps the previous role and shows a short
+  message; a 401 means the session expired, so the app returns to the
+  unauthenticated state and the router sends the user to sign-in.
+- No new dependency; no `pubspec.*`, `android/`, `env/`, router, sign-in, sign-up,
+  recovery, logout or server change. `docs/architecture/AUTHENTICATION.md` gained
+  an "Active role context" section.
+
 ## 2026-12-06 — RD-0 mobile resource delivery (documentation only)
 
 - **VERIFIED:** No application code, dependency, Android manifest, endpoint, migration or server file was

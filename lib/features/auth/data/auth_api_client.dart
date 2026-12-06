@@ -30,6 +30,7 @@ class AuthApiClient {
   static const loginPath = 'auth/login/';
   static const logoutPath = 'auth/logout/';
   static const sessionPath = 'auth/session/';
+  static const roleContextPath = 'auth/role-context/';
   static const passwordResetRequestPath = 'auth/forgot-password/';
   static const passwordResetVerifyPath = 'auth/forgot-password/verify/';
   static const passwordResetConfirmPath = 'auth/reset-password/';
@@ -60,7 +61,10 @@ class AuthApiClient {
     return _registrationResult(
       response,
       expectedStatusCode: 202,
-      expectedStatuses: const {'verification_required', 'existing_verification'},
+      expectedStatuses: const {
+        'verification_required',
+        'existing_verification',
+      },
     );
   }
 
@@ -70,7 +74,10 @@ class AuthApiClient {
     return _registrationResult(
       response,
       expectedStatusCode: 202,
-      expectedStatuses: const {'verification_required', 'existing_verification'},
+      expectedStatuses: const {
+        'verification_required',
+        'existing_verification',
+      },
     );
   }
 
@@ -201,6 +208,19 @@ class AuthApiClient {
       return null;
     }
     if (authenticated != true) {
+      throw const InvalidApiResponseFailure();
+    }
+    return AuthenticatedAccount.fromResponse(response.body);
+  }
+
+  /// Switches the server-side active role.
+  ///
+  /// The 200 body is the full session payload (same shape as `/auth/session/`),
+  /// so it is parsed directly and the UI changes only after it arrives.
+  /// Errors keep the existing mapping: 503/403/401 become [BackendAuthFailure].
+  Future<AuthenticatedAccount> switchRole({required int roleId}) async {
+    final response = await _post(roleContextPath, {'role_id': roleId});
+    if (response.statusCode != 200 || response.body['authenticated'] != true) {
       throw const InvalidApiResponseFailure();
     }
     return AuthenticatedAccount.fromResponse(response.body);
