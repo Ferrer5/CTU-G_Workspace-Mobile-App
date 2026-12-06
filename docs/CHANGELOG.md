@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-12-06 — RD-2 local package validator and component renderer (LOCAL-ONLY)
+
+- **Scope:** owner-approved for RD-2 only (local, nothing user-facing). The SRS does
+  not authorize Flutter deployment, so **teacher approval is still pending**. RD-0
+  decisions 3, 4 and 10 (signature scheme, key distribution, SRS scope extension)
+  stay OPEN.
+- **Not implemented, on purpose:** no download, no HTTP call, no ZIP/archive handling,
+  no signature or hashing, no local package storage, no role-based package selection,
+  no new route or screen, and nothing in the app calls the new code.
+- Added `lib/core/resource_delivery/`: a typed immutable model
+  (`package_models.dart`), a strict validator (`package_validator.dart`) and a renderer
+  (`package_renderer.dart`, which accepts a validated `ScreenNode` only and maps tones
+  to theme colours — never to raw colours, sizes or pixels from package data).
+- **Implemented types (12):** `screen`, `section`, `heading`, `text`, `label`,
+  `keyValue`, `card`, `list`, `badge`, `notice`, `divider`, `spacer`.
+- **Rejected with `unsupported_type` (5):** `actionButton`, `table`, `image`, `icon`,
+  `progress`. Unknown types are `unknown_type`; unknown properties, wrong value types,
+  unknown enum tokens and malformed shapes are errors, never ignored, and the validator
+  never throws on bad input.
+- **RD-2 limits chosen here:** max depth 8 (the root `screen` is depth 1), max 500
+  nodes, max 500 characters per string, max 50 children per `screen`/`section`/`list`,
+  plus the §2 limits (`screen.id` matches `^[a-z0-9_]{1,40}$`, `heading` ≤ 80, `text`
+  ≤ 500, `label` ≤ 40, `keyValue` ≤ 120 each, `badge` ≤ 24, `notice` ≤ 300) and the §2
+  per-screen maxima per type.
+- **Forbidden content:** any string containing `://`, `javascript:` or `<` followed by
+  a letter is rejected. `data:` is rejected only as a data URI (`data:` plus optional
+  spaces and a MIME type, `;base64` or a comma), so `Student data: see below` and
+  `Metadata: total 5` pass while `data:text/html;base64,AAAA` does not. Known
+  false positives: `javascript:` inside ordinary prose (for example `see javascript:`),
+  a `<` immediately followed by a letter (for example `a<b`), and any legitimate text
+  containing `://`.
+- **VERIFIED:** no new dependency; no `pubspec.*`, `lib/app/*`, auth, router, `android/`,
+  `env/` or server change, and `pubspec.lock` is untouched.
+- **UNVERIFIED until the owner runs them:** `flutter analyze` and `flutter test`. New
+  files: `test/core/resource_delivery/package_validator_test.dart` and
+  `test/core/resource_delivery/package_renderer_test.dart`. Baseline before this change:
+  152 passed, 0 failed at `91e0131`.
+- Updated `docs/architecture/MOBILE_COMPONENT_CATALOGUE.md` §10 only: the renderer and
+  catalogue-validation rows, plus the implemented / `unsupported_type` table.
+
 ## 2026-12-06 — RD-1 active role context (role-context plumbing)
 
 - **VERIFIED (baseline):** the owner ran `flutter test` on the clean tree `f9dd9f6`

@@ -146,9 +146,25 @@ package whose `min_app_version` exceeds its own version rather than rendering a 
 |---|---|
 | One authenticated screen (`/home`) with School ID + role labels + logout | **IMPLEMENTED** |
 | Role switcher | **NOT IMPLEMENTED** — `role_context` is not parsed (`authenticated_account.dart:14-37`) |
-| Component renderer | **NOT IMPLEMENTED** |
-| Component catalogue validation | **NOT IMPLEMENTED** |
+| Component renderer | **IMPLEMENTED** (RD-2, subset of 12 types, LOCAL-ONLY, not wired into the app) |
+| Component catalogue validation | **IMPLEMENTED** (RD-2, subset of 12 types, LOCAL-ONLY, not wired into the app) |
 | Downloaded packages | **NOT IMPLEMENTED** |
+
+### RD-2 component subset (LOCAL-ONLY)
+
+Implemented in `lib/core/resource_delivery/` — `package_models.dart` (typed model), `package_validator.dart`
+(strict validator) and `package_renderer.dart` (draws a validated `ScreenNode` only). Nothing in the app calls
+them yet, and there is no download, storage, signature, hashing or role-based selection.
+
+| Status | `type` values |
+|---|---|
+| Implemented (12) | `screen`, `section`, `heading`, `text`, `label`, `keyValue`, `card`, `list`, `badge`, `notice`, `divider`, `spacer` |
+| Rejected with `unsupported_type` (5) | `actionButton`, `table`, `image`, `icon`, `progress` |
+| Rejected with `unknown_type` | every other type, including the §2 reject-outright families |
+
+RD-2 limits: max depth 8 (the root `screen` is depth 1), max 500 nodes, max 500 characters per string, max 50
+children per `screen`/`section`/`list`, plus the §2 per-screen maxima. No action from §4 is implemented, so
+nothing the renderer draws is tappable.
 
 Prerequisite: the client must parse `role_context` and expose the active role before any role-scoped
 package can be selected. Until then, only a role-neutral package could ever be ACTIVE.
