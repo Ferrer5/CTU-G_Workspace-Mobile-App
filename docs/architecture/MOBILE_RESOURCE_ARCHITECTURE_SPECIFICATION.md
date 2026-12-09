@@ -77,6 +77,19 @@ Revision to the draft format: `checksums.json` must cover **itself indirectly** 
 payload, and the client must verify in this order — signature → `checksums.json` → each file. The draft
 that hashed files but signed nothing is rejected: SHA-256 alone detects corruption, not substitution.
 
+**RD-3 as built (client side only, nothing user-facing).** The pilot package is a single JSON document,
+`{"key": ..., "version": ..., "screens": [1..20 screen objects]}`, served by the byte-oriented
+`resources/packages/{key}/archive/` route so a later ZIP needs no new route; the manifest's `files[]` has
+exactly one entry whose `bytes` and `sha256` must equal the body length and digest **and** whose digest must
+also equal `archive_sha256`, so a manifest cannot describe one body in two different ways. `files[].path` is
+relative: a leading `/`, any `\`, and any `..` segment are rejected at parse time (security review T17), and
+the body is fetched with `maxBytes = min(sum of manifest file bytes, 16 MB)` so the declared bound and the
+hard cap both apply. The client verifies before it parses, then validates every screen with the RD-2
+validator (one bad screen rejects the whole package), and it keeps the result in memory only: RD-3 writes
+nothing to disk (storage is RD-4). Signature verification is still not implemented, so release builds inject
+`RejectAllVerifier` (fail closed, `signature_required`) and debug builds may inject `DevUnsignedVerifier`,
+which proves integrity only, never authenticity, and refuses to be constructed outside a debug build.
+
 Never permitted inside a package: executable code, scripts, HTML applications, WebViews, credentials,
 cookies, tokens, student data, financial data, permission lists, endpoint URLs to non-Workspace hosts.
 
