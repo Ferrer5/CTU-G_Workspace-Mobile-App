@@ -100,7 +100,7 @@ void main() {
       final service = testService(client: harness.client);
       addTearDown(service.close);
 
-      expect(
+      await expectLater(
         service.load(key: 'student.home'),
         throwsA(
           isA<ResourceIncompatibleClientFailure>()
@@ -123,7 +123,7 @@ void main() {
         );
         final harness = _service(package);
 
-        expect(
+        await expectLater(
           harness.service.load(key: package.key),
           throwsA(
             isA<ResourceRevokedFailure>()
@@ -139,7 +139,7 @@ void main() {
       final package = ScriptedPackage(minAppVersion: '0.4.0');
       final harness = _service(package);
 
-      expect(
+      await expectLater(
         harness.service.load(key: package.key),
         throwsA(
           isA<ResourceIncompatibleClientFailure>()
@@ -178,7 +178,7 @@ void main() {
       );
       final harness = _service(package);
 
-      expect(
+      await expectLater(
         harness.service.load(key: package.key),
         throwsA(
           isA<ResourceRevokedFailure>().having(

@@ -65,7 +65,7 @@ void main() {
         );
         final client = _clientFor(adapter);
 
-        expect(
+        await expectLater(
           client.fetchContent(key: 'student.home', version: 3, maxBytes: 10),
           throwsA(
             isA<ResourceTooLargeFailure>()
@@ -92,7 +92,7 @@ void main() {
         );
         final client = _clientFor(adapter);
 
-        expect(
+        await expectLater(
           client.fetchContent(key: 'student.home', version: 3, maxBytes: 10),
           throwsA(
             isA<ResourceTooLargeFailure>()
@@ -113,7 +113,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchContent(key: 'student.home', version: 3, maxBytes: 0),
         throwsA(isA<ArgumentError>()),
       );
@@ -130,7 +130,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchContent(key: 'student.home', version: 3, maxBytes: 1024),
         throwsA(
           isA<ResourceInvalidResponseFailure>().having(
@@ -153,7 +153,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchContent(key: 'student.home', version: 3, maxBytes: 1024),
         throwsA(
           isA<ResourceNotFoundFailure>()
@@ -174,7 +174,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchContent(key: 'student.home', version: 3, maxBytes: 1024),
         throwsA(
           isA<ResourceRevokedFailure>().having(
@@ -197,7 +197,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchContent(key: 'student.home', version: 3, maxBytes: 1024),
         throwsA(
           isA<ResourceBackendFailure>().having(
@@ -221,7 +221,7 @@ void main() {
         );
         final client = _clientFor(adapter);
 
-        expect(
+        await expectLater(
           client.fetchContent(key: 'student.home', version: 3, maxBytes: 1024),
           throwsA(
             isA<ResourceRevokedFailure>()

@@ -132,6 +132,37 @@ the auth client's JSON-only path (`auth_api_client.dart:365-381` rejects non-JSO
 Codes: `200`, `206 partial_content`, `304`, `401`, `403`, `404`, `410 package_revoked`,
 `409 incompatible_client`, `429`, `503`.
 
+### 8.1 Pilot format (RD-3) — client side implemented, server side still PROPOSED
+
+No endpoint in this section exists yet. What follows is the format the RD-3 client is written against, so the
+server implementation has a single, unambiguous target.
+
+- **Four endpoints, not five.** The client calls R1 bootstrap, R3 manifest, R4 archive (the content) and R5
+  authorization check. R2 is never called: the bootstrap carries the package list (consolidation option B),
+  and the client picks its package by `key` from that list, preferring the highest `version` if the server
+  ever lists more than one for the same key.
+- **The pilot "archive" is one JSON document**, not a ZIP:
+
+  ```json
+  {"key": "student.home", "version": 3, "screens": [ /* 1 to 20 screen objects */ ]}
+  ```
+
+  The body is strict UTF-8, must parse to a JSON object, and must repeat the manifest's `key` and `version`.
+  It is served by the existing `.../archive/?version=<int>` route, which stays byte-oriented so a later ZIP
+  needs no new endpoint.
+- **`Content-Type: application/json`** for the content response in the pilot (the route's documented
+  `application/zip` applies once the archive is a real ZIP).
+- **`archive_sha256` is the SHA-256 of the exact response body bytes.** `files` has exactly one entry, and
+  its `bytes` and `sha256` describe that same body. A client that computes two different digests for the
+  manifest and the body rejects the package instead of choosing one.
+- **`files[0].path` is relative**: a leading `/`, any `\` and any `..` segment are invalid (T17).
+- **Unsigned packages are accepted only in debug builds.** Signature verification is not implemented, so a
+  release build accepts nothing (`signature_required`), and a debug build may accept a package only when the
+  body matches the manifest digests. Matching digests prove integrity, never authenticity.
+- **Pilot status codes on the content route:** `200` only. A client that sends no conditional or `Range`
+  headers treats `304` and `206` as errors, and refuses a body larger than
+  `min(manifest file bytes, 16 MB)`.
+
 ## 9. Endpoint R5 — authorization re-check
 
 ```text

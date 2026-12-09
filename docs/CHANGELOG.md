@@ -3,61 +3,29 @@
 ## 2026-12-09 — RD-3 resource package client: fetch, verify, validate (LOCAL-ONLY)
 
 - **Scope:** owner-approved for RD-3 only (local, nothing user-facing). The SRS does not
-  authorize Flutter deployment, so **teacher approval is still pending**. RD-0 decisions 3,
-  4 and 10 (signature scheme, key distribution, SRS scope extension) stay OPEN.
-- **Not implemented, on purpose:** no package storage or cache, no install/activate/rollback,
-  no signature verification, no retry, no resume, no `Range` request, no role-based package
-  selection, no route, no screen, and nothing in the app calls the new code. RD-3 writes no
-  file anywhere.
-- Added `lib/core/resource_delivery/`:
-  - `resource_failure.dart` — a sealed `ResourceFailure` set, deliberately independent of
-    `features/auth`. `401` is a `ResourceBackendFailure` (the caller returns to sign-in);
-    `403`/`429`/`503` are backend failures too, `404` → `ResourceNotFoundFailure`,
-    `410` → `ResourceRevokedFailure`, `409` → `ResourceIncompatibleClientFailure`.
-  - `package_manifest.dart` — strict `tryParse` parsers for the bootstrap (R1, which also
-    carries the package list), the manifest (R3) and the authorization check (R5). Every
-    parser returns null instead of throwing; unknown extra keys are ignored.
-  - `package_integrity.dart` — `sha256Hex`, the `ManifestVerifier` seam,
-    `RejectAllVerifier` (release default: fail closed with `signature_required`) and
-    `DevUnsignedVerifier` (debug only; refuses construction outside a debug build).
-  - `package_content.dart` — turns verified bytes into validated `ScreenNode`s through the
-    RD-2 validator; one rejected screen rejects the whole package.
-  - `resource_api_client.dart` — the four R1/R3/R4/R5 calls over Dio, reusing the auth
-    client's conventions and the shared cookie jar, with a separate byte transport for the
-    archive body.
-  - `resource_delivery_service.dart` — bootstrap → select → manifest → content → verify →
-    parse, with the app version injected (no `package_info_plus`).
-- **Decisions implemented:** content is fetched with
-  `maxBytes = min(sum of manifest file bytes, 16 MB)`; a declared `Content-Length` over the
-  cap fails before anything is read and the stream aborts on the first chunk over the cap;
-  `files[].path` rejects a leading `/`, any `\` and any `..` segment; `DevUnsignedVerifier`
-  requires the body digest to equal **both** `files[].sha256` and `archive_sha256`.
-- **Gate A addition (1):** an unexpected `304` on the manifest or the content is
-  `ResourceInvalidResponseFailure`, because RD-3 sends no conditional headers. An
-  unexpected `206` is treated the same way. Both cases have tests.
-- **Gate A addition (2):** every new test file stays under ~400 lines; the largest is 397.
-- **VERIFIED (assistant ran):** `dart analyze lib/core/resource_delivery
-  test/core/resource_delivery`: No issues found. `dart format` was run on the RD-3 files
-  only. No `flutter` command was run, so nothing here claims a passing test run.
-- **VERIFIED:** `pubspec.yaml` and `pubspec.lock` were not edited by this work. The owner
-  added `crypto: ^3.0.8` with `flutter pub add crypto` before RD-3 started, and RD-3 uses it
-  for SHA-256; no other dependency was added.
-- **UNVERIFIED (owner, Gate B):** `flutter analyze` and `flutter test`. The baseline line
-  from the owner's pre-RD-3 run arrived as an unpasted placeholder, so the RD-3 test count is
-  **not** compared against a recorded baseline in this entry.
-- **New tests:** `test/core/resource_delivery/` — `resource_failure_test.dart`,
-  `package_manifest_test.dart`, `package_manifest_files_test.dart`,
-  `package_authorization_test.dart`, `package_integrity_test.dart`,
-  `package_content_test.dart`, `resource_api_client_test.dart`,
-  `resource_api_client_authorization_test.dart`,
-  `resource_api_client_content_test.dart`, `resource_delivery_service_test.dart`,
-  `resource_delivery_service_failure_test.dart`, plus the shared
-  `resource_test_support.dart` and `service_test_support.dart` harnesses (no `flutter_test`
-  widget pump is involved: these are unit tests over parsers, hashes and a scripted Dio
-  adapter).
-- Updated `docs/architecture/MOBILE_RESOURCE_ARCHITECTURE_SPECIFICATION.md` §4 with one
-  paragraph describing the as-built pilot format, and added
-  `docs/testing/RD-3-RESOURCE-DELIVERY-REPORT.md`.
+  authorize Flutter deployment, so **teacher approval is still pending**; RD-0 decisions 3, 4
+  and 10 (signature scheme, key distribution, SRS scope extension) stay OPEN.
+- **Not implemented, on purpose:** no storage or cache, no install/activate/rollback, no
+  signature verification, no retry, resume or `Range` request, no role-based selection, no
+  route or screen, and nothing in the app calls the new code; RD-3 writes no file.
+- Added `lib/core/resource_delivery/`: sealed failures, strict bootstrap/manifest/check
+  parsers, SHA-256 plus the verifier seam, verified bytes → validated screens, the four
+  endpoint calls over Dio, and bootstrap → manifest → content → verify → validate.
+- **Safety rules:** release builds accept no package (`signature_required`) and the debug-only
+  `DevUnsignedVerifier` needs the body digest to match both `files[].sha256` and
+  `archive_sha256`; content is capped at `min(sum of manifest file bytes, 16 MB)`;
+  `files[].path` rejects a leading `/`, any `\` and any `..`; an unexpected `304`/`206` is
+  `ResourceInvalidResponseFailure` (no conditional or `Range` headers are sent).
+- **VERIFIED (assistant ran):** `dart analyze lib test`: No issues found; `dart format` on the
+  RD-3 files only; no `flutter` command was run, so no test result is claimed; `pubspec.*`
+  was not edited here (the owner added `crypto`, no other dependency was added).
+- **Gate B test-only fixes:** 39 `expect(<Future>, throwsA(...))` sites became
+  `await expectLater(...)`; the three "uppercase sha256" cases now use `'A' * 64`.
+- **UNVERIFIED (owner, Gate B re-run):** `flutter analyze`, `flutter test`; the pre-RD-3
+  baseline line arrived as a placeholder, so no before/after test count is claimed.
+- Added 11 test files plus two harnesses under `test/core/resource_delivery/` (each under
+  ~400 lines), a §4 paragraph and an §8.1 "Pilot format (RD-3)" subsection in the two
+  architecture documents, and `docs/testing/RD-3-RESOURCE-DELIVERY-REPORT.md`.
 
 ## 2026-12-06 — RD-2 local package validator and component renderer (LOCAL-ONLY)
 

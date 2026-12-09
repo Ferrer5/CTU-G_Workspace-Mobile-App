@@ -70,7 +70,7 @@ void main() {
       'an uppercase sha256': withValue(
         bootstrapPackageJson(),
         'sha256',
-        sampleSha256.toUpperCase(),
+        'A' * 64,
       ),
       'a short sha256': withValue(
         bootstrapPackageJson(),

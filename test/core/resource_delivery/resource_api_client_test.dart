@@ -79,7 +79,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchBootstrap(),
         throwsA(
           isA<ResourceBackendFailure>()
@@ -104,7 +104,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchBootstrap(),
         throwsA(
           isA<ResourceBackendFailure>().having(
@@ -122,7 +122,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchBootstrap(),
         throwsA(
           isA<ResourceInvalidResponseFailure>().having(
@@ -140,7 +140,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchBootstrap(),
         throwsA(isA<ResourceInvalidResponseFailure>()),
       );
@@ -153,7 +153,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchBootstrap(),
         throwsA(isA<ResourceInvalidResponseFailure>()),
       );
@@ -168,7 +168,7 @@ void main() {
         );
         final client = _clientFor(adapter);
 
-        expect(
+        await expectLater(
           client.fetchBootstrap(),
           throwsA(
             isA<ResourceBackendFailure>()
@@ -185,7 +185,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchBootstrap(),
         throwsA(isA<ResourceInvalidResponseFailure>()),
       );
@@ -218,7 +218,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceInvalidResponseFailure>().having(
@@ -239,7 +239,7 @@ void main() {
         );
         final client = _clientFor(adapter);
 
-        expect(
+        await expectLater(
           client.fetchManifest(key: 'student.home', version: 3),
           throwsA(
             isA<ResourceNotFoundFailure>()
@@ -257,7 +257,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceRevokedFailure>().having(
@@ -276,7 +276,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceIncompatibleClientFailure>().having(
@@ -300,7 +300,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceBackendFailure>().having(
@@ -324,7 +324,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceBackendFailure>().having(
@@ -342,7 +342,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceInvalidResponseFailure>().having(
@@ -361,7 +361,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.fetchManifest(key: 'student.home', version: 3),
         throwsA(
           isA<ResourceBackendFailure>().having(
@@ -381,7 +381,7 @@ void main() {
         );
         final client = _clientFor(adapter);
 
-        expect(
+        await expectLater(
           client.fetchManifest(key: 'student.home', version: 3),
           throwsA(
             isA<ResourceBackendFailure>().having(

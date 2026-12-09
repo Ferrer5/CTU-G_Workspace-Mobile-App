@@ -54,7 +54,7 @@ void main() {
     }
 
     final invalidFields = <String, Map<String, Object?>>{
-      'an uppercase sha256': _fileEntry(sha256: sampleSha256.toUpperCase()),
+      'an uppercase sha256': _fileEntry(sha256: 'A' * 64),
       'a short sha256': _fileEntry(sha256: sampleSha256.substring(1)),
       'zero bytes': _fileEntry(bytes: 0),
       'bytes over the hard cap': _fileEntry(bytes: resourceMaxPackageBytes + 1),
@@ -159,7 +159,7 @@ void main() {
       'an uppercase archive_sha256': withValue(
         manifestJson(),
         'archive_sha256',
-        sampleSha256.toUpperCase(),
+        'A' * 64,
       ),
       'a local expires_at': withValue(
         manifestJson(),

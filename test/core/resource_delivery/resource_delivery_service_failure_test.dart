@@ -21,7 +21,7 @@ void main() {
       final service = testService(client: scripted.client);
       addTearDown(service.close);
 
-      expect(
+      await expectLater(
         service.load(key: package.key),
         throwsA(
           isA<ResourceIntegrityFailure>()
@@ -46,7 +46,7 @@ void main() {
       final service = testService(client: scripted.client);
       addTearDown(service.close);
 
-      expect(
+      await expectLater(
         service.load(key: package.key),
         throwsA(
           isA<ResourceTooLargeFailure>().having(
@@ -62,7 +62,7 @@ void main() {
       final package = ScriptedPackage();
       final harness = serviceFor(package, verifier: const RejectAllVerifier());
 
-      expect(
+      await expectLater(
         harness.service.load(key: package.key),
         throwsA(
           isA<ResourceIntegrityFailure>().having(
@@ -88,7 +88,7 @@ void main() {
       final service = testService(client: scripted.client);
       addTearDown(service.close);
 
-      expect(
+      await expectLater(
         service.load(key: 'student.home'),
         throwsA(
           isA<ResourceInvalidResponseFailure>().having(
@@ -119,7 +119,7 @@ void main() {
       final service = testService(client: scripted.client);
       addTearDown(service.close);
 
-      expect(
+      await expectLater(
         service.load(key: 'student.home'),
         throwsA(
           isA<ResourceRejectedContentFailure>().having(

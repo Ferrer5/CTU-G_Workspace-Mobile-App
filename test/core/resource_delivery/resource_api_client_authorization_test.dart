@@ -88,7 +88,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.checkAuthorization(packages: _onePackage),
         throwsA(
           isA<ResourceInvalidResponseFailure>().having(
@@ -107,7 +107,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.checkAuthorization(packages: const <PackageVersionRef>[]),
         throwsA(isA<ResourceInvalidResponseFailure>()),
       );
@@ -120,7 +120,7 @@ void main() {
       );
       final client = _clientFor(adapter);
 
-      expect(
+      await expectLater(
         client.checkAuthorization(
           packages: <PackageVersionRef>[
             for (
@@ -147,7 +147,7 @@ void main() {
       );
       final client = await _clientWithCsrf(adapter);
 
-      expect(
+      await expectLater(
         client.checkAuthorization(packages: _onePackage),
         throwsA(
           isA<ResourceBackendFailure>()
@@ -170,7 +170,7 @@ void main() {
         );
         final client = await _clientWithCsrf(adapter);
 
-        expect(
+        await expectLater(
           client.checkAuthorization(packages: _onePackage),
           throwsA(
             isA<ResourceBackendFailure>().having(
@@ -189,7 +189,7 @@ void main() {
       );
       final client = await _clientWithCsrf(adapter);
 
-      expect(
+      await expectLater(
         client.checkAuthorization(packages: _onePackage),
         throwsA(isA<ResourceInvalidResponseFailure>()),
       );
