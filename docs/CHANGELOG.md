@@ -33,10 +33,10 @@
   containing `://`.
 - **VERIFIED:** no new dependency; no `pubspec.*`, `lib/app/*`, auth, router, `android/`,
   `env/` or server change, and `pubspec.lock` is untouched.
-- **UNVERIFIED until the owner runs them:** `flutter analyze` and `flutter test`. New
-  files: `test/core/resource_delivery/package_validator_test.dart` and
-  `test/core/resource_delivery/package_renderer_test.dart`. Baseline before this change:
-  152 passed, 0 failed at `91e0131`.
+- **VERIFIED (owner ran):** `flutter analyze`: No issues found; `flutter test`: 294 passed,
+  0 failed (152 baseline + 142 new). New files:
+  `test/core/resource_delivery/package_validator_test.dart` and
+  `test/core/resource_delivery/package_renderer_test.dart`.
 - Updated `docs/architecture/MOBILE_COMPONENT_CATALOGUE.md` §10 only: the renderer and
   catalogue-validation rows, plus the implemented / `unsupported_type` table.
 

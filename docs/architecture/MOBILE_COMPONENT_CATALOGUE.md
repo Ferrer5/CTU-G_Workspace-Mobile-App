@@ -145,7 +145,7 @@ package whose `min_app_version` exceeds its own version rather than rendering a 
 | Today | Status |
 |---|---|
 | One authenticated screen (`/home`) with School ID + role labels + logout | **IMPLEMENTED** |
-| Role switcher | **NOT IMPLEMENTED** — `role_context` is not parsed (`authenticated_account.dart:14-37`) |
+| Role switcher | **IMPLEMENTED** (RD-1: `role_context` parsed and role switch via `auth/role-context/`; shown only when the server enables it) |
 | Component renderer | **IMPLEMENTED** (RD-2, subset of 12 types, LOCAL-ONLY, not wired into the app) |
 | Component catalogue validation | **IMPLEMENTED** (RD-2, subset of 12 types, LOCAL-ONLY, not wired into the app) |
 | Downloaded packages | **NOT IMPLEMENTED** |
