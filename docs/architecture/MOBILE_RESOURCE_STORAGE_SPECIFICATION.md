@@ -176,3 +176,36 @@ environment's packages.
 | Total storage quota | **OPEN**, proposal 128 MB (§5) |
 | Whether to add backup-exclusion rules to the main manifest | **OPEN** — a manifest change requiring separate approval |
 
+### 11.1 RD-4 implementation notes (2026-12-10, LOCAL-ONLY)
+
+RD-4 implements the storage layer in `lib/core/resource_delivery/` (`resource_store_keys.dart`,
+`install_salt.dart`, `resource_lifecycle.dart`, `resource_store_policy.dart`, `resource_store.dart`,
+`file_resource_store.dart` and its parts). Nothing in the app calls it yet; wiring is RD-5.
+
+Decisions taken, and the limits that come with them:
+
+| Item | Implemented as | Limit |
+|---|---|---|
+| Layout | `<env>/<account>/<role>/<package_key>/` with `active.json`, `state.json`, `staging/`, `versions/<n>/{content.json,manifest.json}` | §3's `checksums.json` / `MANIFEST.sig` / asset folders are not used: the pilot package is one JSON body |
+| `env_key` | `Uri.encodeComponent('host:port')`, the value the cookie prefix embeds | HTTP vs HTTPS and the base path are **not** distinguished |
+| `account_key` | hex HMAC-SHA-256 of `school_id:` + id under a 32-byte per-install salt from `flutter_secure_storage` | **Pseudonymity, not encryption**: the device can recompute it; a missing/ill-sized salt fails closed (no install, no load) and a regenerated salt simply makes a new directory tree |
+| Lifecycle | the 10 states of `MOBILE_COMPONENT_CATALOGUE.md` §6 plus three RD-4 edges; `canRender` renders `ACTIVE`, or `STALE` with a banner, only when every load check passed | `STALE` presentation needs RD-5 |
+| Retention / quota | 7 days previous, 24 h quarantined, 30 days `ACTIVE` without `recordAuthorization`, 128 MiB global, `2 × size + 5 MiB` free | All values are **PROPOSED** (`resource_store_policy.dart`); the version age is read from `content.json`'s mtime because `state.json` holds one record per scope |
+| Locking | one store-wide lock for every mutation; loads take none | The per-scope generation check after the rename is **defence in depth**: with one lock nothing can change the generation mid-install |
+| Atomicity | temp file + rename for the pointer, rename into `versions/<n>` | **Logical** atomicity only: no power-loss durability is claimed |
+| Deletion | generation bump → tombstone → delete (`revoke`, `deleteRole`, `deleteAccount`) | Logical deletion is **not forensic erasure**: flash blocks are not overwritten |
+| Recovery | `recover` deletes staging and unusable versions, never activates an orphan, rebuilds `state.json` from `active.json` | It checks structure and hashes only; the verifier runs on every load, not in `recover` |
+
+Release blockers / residual risks (RD-4 does **not** close these):
+
+1. **Backup exclusion is not implemented.** The main manifest declares no `allowBackup` /
+   `dataExtractionRules`, so Android may back these packages up. Packages are *not* "empty of
+   information": they carry privileged interface definitions, labels and structure.
+2. **Device disk space is not measured.** `DiskSpaceProvider` has no platform implementation and
+   `path_provider` is still absent from `pubspec.yaml` (an **RD-5 precondition**); RD-4 only proves
+   the rule with an injected fake.
+3. **Signature scheme and key distribution** stay OPEN (§4): release builds reject every package with
+   `signature_required`.
+4. **Authorization refresh and lifecycle wiring** (logout, account switch, role switch, the 30-day
+   refresh call) are RD-5; no such integration exists.
+

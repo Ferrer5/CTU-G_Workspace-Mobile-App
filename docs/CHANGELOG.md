@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-10 — RD-4 local storage of verified packages (LOCAL-ONLY)
+
+- **Scope:** owner-approved RD-4 only. Nothing in the app calls the store; no UI, route, logout,
+  role-switch or auth change, no ZIP, no resume, no server change. Signature scheme (RD-0 decision 3)
+  and key distribution (decision 4) stay OPEN.
+- Added `lib/core/resource_delivery/`: `resource_store_keys.dart` (env/account/role/package keys),
+  `install_salt.dart`, `resource_lifecycle.dart` (10 states + transitions + one `canRender` rule),
+  `resource_store_policy.dart` (PROPOSED constants, `DiskSpaceProvider`, eviction order),
+  `resource_store.dart` (narrow interface) and `file_resource_store.dart` (+ 4 `part` files).
+- `ResourcePackage` gained `bytes`: an unmodifiable defensive copy of the verified body, never a
+  re-encode of the parsed screens. No RD-3 test constructs `ResourcePackage`, so none changed.
+- **Safety rules:** the verifier is injected and runs on install *and* every load (a matching digest
+  never bypasses it); keys are allowlisted, `school_id` only ever appears as an HMAC input; a missing
+  salt fails closed; versions are immutable and replaced only by a pointer swap; loads take no lock,
+  mutate nothing but a quarantine record, never touch the network and never refresh authorization;
+  deletion bumps an in-memory generation, writes a tombstone and then deletes.
+- **Known limits (documented in storage spec §11.1):** `env_key` does not distinguish HTTP/HTTPS or
+  base path; retention age comes from `content.json`'s mtime; rename gives logical atomicity only, not
+  power-loss durability; logical deletion is not forensic erasure.
+- **VERIFIED (assistant):** `dart format` on the edited files only; no `flutter`/`dart analyze`/test run
+  was performed, so no test result is claimed. Baseline reported by the owner: 474 tests passing at
+  `efcbab9`, before RD-4.
+- **UNVERIFIED:** `flutter analyze`, `flutter test` and the after-RD-4 test count (owner, Gate B).
+- **Deferred release blockers:** backup exclusion (packages hold privileged interface definitions, so
+  they are not "empty of information"), real device disk-space measurement, the signature scheme, and
+  RD-5 wiring (authorization refresh, logout/role-switch). `path_provider` is still absent from
+  `pubspec.yaml` — an **RD-5 precondition**, not touched here.
+
 ## 2026-12-09 — RD-3 resource package client: fetch, verify, validate (LOCAL-ONLY)
 
 - **Scope:** owner-approved for RD-3 only (local, nothing user-facing). The SRS does not

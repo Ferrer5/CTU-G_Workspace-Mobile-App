@@ -5,18 +5,31 @@ import 'package_models.dart';
 import 'package_validator.dart';
 import 'resource_failure.dart';
 
-/// A package that has been fetched, verified and validated, and that exists only
-/// in memory.
+/// A package that has been fetched, verified and validated.
 ///
-/// RD-3 never writes a package anywhere: storage is RD-4. [manifest] is the
-/// parsed manifest and [screens] are the validated trees, so a caller cannot
-/// reach a node the validator rejected.
+/// RD-3 keeps it in memory only; RD-4 is what writes it to the device. [manifest]
+/// is the parsed manifest, [bytes] are the exact verified body bytes and
+/// [screens] are the validated trees, so a caller cannot reach a node the
+/// validator rejected.
 final class ResourcePackage {
-  ResourcePackage({required this.manifest, required List<ScreenNode> screens})
-    : screens = List.unmodifiable(screens);
+  ResourcePackage({
+    required this.manifest,
+    required List<int> bytes,
+    required List<ScreenNode> screens,
+  }) : bytes = List<int>.unmodifiable(bytes),
+       screens = List.unmodifiable(screens);
 
   /// The manifest the body was verified against.
   final PackageManifest manifest;
+
+  /// The exact body bytes the verifier accepted, as an unmodifiable defensive
+  /// copy taken at construction.
+  ///
+  /// These are the bytes that were hashed, so they are what storage must write
+  /// and what a later load must re-hash. The body is never rebuilt from
+  /// [screens]: re-encoding a parsed tree would produce different bytes and
+  /// would silently drop whatever the parser ignored.
+  final List<int> bytes;
 
   /// Every screen of the package, in document order. Never empty, never more
   /// than [PackageContent.maxScreens].
@@ -107,6 +120,6 @@ abstract final class PackageContent {
       throw ResourceRejectedContentFailure(errors);
     }
 
-    return ResourcePackage(manifest: manifest, screens: screens);
+    return ResourcePackage(manifest: manifest, bytes: bytes, screens: screens);
   }
 }

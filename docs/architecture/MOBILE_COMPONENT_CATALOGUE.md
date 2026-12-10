@@ -102,6 +102,21 @@ Invariants: at most one `ACTIVE` version per scoped key; `REVOKED` and `QUARANTI
 `REMOVED`); a package in any non-`ACTIVE` state must leave the screen non-rendering rather than partially
 rendered.
 
+**RD-4 change (2026-12-10):** three edges were added because RD-4 re-verifies every load, so a version that
+was trustworthy at install time can fail a later check:
+
+| Added edge | Why |
+|---|---|
+| `INSTALLED → QUARANTINED` | the post-rename generation re-check can fail, or the staged copy can fail verification |
+| `ACTIVE → QUARANTINED` | the injected verifier refuses, a digest disagrees, the RD-2 validator rejects, the manifest expired, the client became incompatible, or the clock is earlier than `installedAt` |
+| `STALE → QUARANTINED` | same checks, applied to a version inside its stale window |
+
+No state was added or renamed, and `REVOKED` / `QUARANTINED` remain absorbing with `REMOVED` as their only
+exit. RD-4 also fixes the single render rule: a version renders only when it is `ACTIVE`, or `STALE` with the
+stale banner, **and** every check performed by the current load passed
+(`ResourceLifecycle.canRender`). Loads never refresh authorization; only the server's answer recorded by
+`recordAuthorization` moves the 30-day window.
+
 ## 7. What a component may never do
 
 | Forbidden | Why |
